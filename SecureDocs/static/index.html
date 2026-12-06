@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>SecureDocs - TechCorp S.A.</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #fff0f5 0%, #fce4ec 100%);
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .titulo-rosa {
+      color: #c2185b;
+      font-weight: 700;
+    }
+    .card-rosa {
+      border: 1px solid #f8bbd0;
+      border-radius: 16px;
+      background-color: #ffffff;
+    }
+    .card-entorno {
+      border: 2px solid #f48fb1;
+      border-radius: 16px;
+      background-color: #fff5f8;
+    }
+    .btn-rosa {
+      background-color: #d81b60;
+      border-color: #d81b60;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-rosa:hover {
+      background-color: #ad1457;
+      border-color: #ad1457;
+      color: #ffffff;
+    }
+    .btn-rosa-suave {
+      background-color: #f48fb1;
+      border-color: #f48fb1;
+      color: #880e4f;
+      font-weight: 600;
+    }
+    .btn-rosa-suave:hover {
+      background-color: #f06292;
+      color: #ffffff;
+    }
+    .alerta-usuario {
+      background-color: #fce4ec;
+      border: 1px solid #f48fb1;
+      color: #880e4f;
+      border-radius: 12px;
+    }
+    .tabla-rosa thead {
+      background-color: #c2185b;
+      color: #ffffff;
+    }
+    .tabla-rosa th {
+      background-color: #c2185b !important;
+      color: #ffffff !important;
+    }
+  </style>
+</head>
+<body>
+<div class="container py-4">
+  <h2 class="mb-4 titulo-rosa">SecureDocs — Control de Acceso RBAC + ABAC</h2>
+
+  <!-- LOGIN -->
+  <div id="loginBox" class="card card-rosa p-4 mb-4 shadow-sm">
+    <h5 style="color: #ad1457;">Iniciar Sesión (Clave para todos: <code style="color: #d81b60;">1234</code>)</h5>
+    <div class="row g-2 mt-2">
+      <div class="col-md-5">
+        <select id="correoSelect" class="form-select border-danger-subtle">
+          <option value="admin@techcorp.com">admin@techcorp.com (ADMINISTRADOR - TI - Nivel 5)</option>
+          <option value="gerente@techcorp.com">gerente@techcorp.com (GERENTE - FINANZAS - Nivel 5)</option>
+          <option value="supervisor@techcorp.com">supervisor@techcorp.com (SUPERVISOR - FINANZAS - Nivel 4)</option>
+          <option value="empleado@techcorp.com">empleado@techcorp.com (EMPLEADO - FINANZAS - Nivel 2)</option>
+          <option value="auditor@techcorp.com">auditor@techcorp.com (AUDITOR - TI - Nivel 5)</option>
+          <option value="invitado@externo.com">invitado@externo.com (INVITADO - EXTERNO - Nivel 1)</option>
+          <option value="inactivo@techcorp.com">inactivo@techcorp.com (EMPLEADO INACTIVO - FINANZAS - Nivel 3)</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <input type="password" id="passwordInput" class="form-control border-danger-subtle" value="1234">
+      </div>
+      <div class="col-md-4">
+        <button class="btn btn-rosa w-100" onclick="login()">Entrar al Sistema</button>
+      </div>
+    </div>
+    <div id="loginMsg" class="mt-2"></div>
+  </div>
+
+  <!-- PANEL PRINCIPAL -->
+  <div id="appBox" class="d-none">
+    <div class="alert alerta-usuario d-flex justify-content-between align-items-center shadow-sm">
+      <div id="userInfo"></div>
+      <button class="btn btn-sm btn-outline-danger" onclick="logout()">Cerrar sesión</button>
+    </div>
+
+    <!-- SIMULADOR DE ENTORNO ABAC -->
+    <div class="card card-entorno p-3 mb-4 shadow-sm">
+      <h6 style="color: #ad1457; font-weight: 700;">Simulador de Contexto / Entorno (Atributos ABAC)</h6>
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" style="color: #880e4f;">Hora de petición (Válido: 08:00 - 18:00)</label>
+          <input type="time" id="envHora" class="form-control" value="10:30">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" style="color: #880e4f;">Ubicación / País</label>
+          <select id="envPais" class="form-select">
+            <option value="PERU">PERU</option>
+            <option value="CHILE">CHILE (Extranjero)</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" style="color: #880e4f;">Dispositivo</label>
+          <select id="envDispositivo" class="form-select">
+            <option value="CORPORATIVO">CORPORATIVO</option>
+            <option value="PERSONAL">PERSONAL</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTADO DE ÚLTIMA ACCIÓN -->
+    <div id="actionResult" class="mb-3"></div>
+
+    <!-- TABLA DE DOCUMENTOS -->
+    <div class="card card-rosa p-3 mb-4 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0" style="color: #ad1457;">Documentos Empresariales</h5>
+        <button class="btn btn-sm btn-rosa" onclick="crearDocRapido()">+ Crear Documento Nuevo</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle tabla-rosa">
+          <thead>
+            <tr>
+              <th>ID</th><th>Título</th><th>Depto</th><th>Nivel</th><th>Estado</th><th>Propietario</th><th>Acciones (RBAC + ABAC)</th>
+            </tr>
+          </thead>
+          <tbody id="docsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REGISTRO DE AUDITORÍA -->
+    <div class="card card-rosa p-3 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0" style="color: #ad1457;">Registro de Auditoría</h5>
+        <button class="btn btn-sm btn-rosa-suave" onclick="cargarAuditoria()">Actualizar Auditoría</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-striped table-sm tabla-rosa">
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Usuario</th><th>Recurso</th><th>Acción</th><th>Resultado</th><th>Motivo</th>
+            </tr>
+          </thead>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = "";
+
+function getHeaders() {
+  return {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + token,
+    "X-Hora": document.getElementById("envHora").value,
+    "X-Ubicacion": document.getElementById("envPais").value,
+    "X-Dispositivo": document.getElementById("envDispositivo").value
+  };
+}
+
+function mostrarAlerta(tipo, texto) {
+  document.getElementById("actionResult").innerHTML = `<div class="alert alert-${tipo} shadow-sm"><strong>${texto}</strong></div>`;
+  cargarAuditoria();
+}
+
+async function login() {
+  const correo = document.getElementById("correoSelect").value;
+  const password = document.getElementById("passwordInput").value;
+  const res = await fetch("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ correo, password })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("loginMsg").innerHTML = `<div class="alert alert-danger mt-2">${data.detail}</div>`;
+    return;
+  }
+  token = data.access_token;
+  const u = data.usuario;
+  document.getElementById("loginBox").classList.add("d-none");
+  document.getElementById("appBox").classList.remove("d-none");
+  document.getElementById("userInfo").innerHTML = `Usuario: <strong>${u.nombre}</strong> | Rol: <strong>${u.rol}</strong> | Depto: <strong>${u.departamento}</strong> | Nivel: <strong>${u.nivel_seguridad}</strong> | Contrato: <strong>${u.tipo_contrato}</strong>`;
+  document.getElementById("actionResult").innerHTML = "";
+  cargarDocumentos();
+  cargarAuditoria();
+}
+
+function logout() {
+  token = "";
+  document.getElementById("appBox").classList.add("d-none");
+  document.getElementById("loginBox").classList.remove("d-none");
+  document.getElementById("loginMsg").innerHTML = "";
+}
+
+async function cargarDocumentos() {
+  const res = await fetch("/documentos", { headers: getHeaders() });
+  const docs = await res.json();
+  const tbody = document.getElementById("docsTable");
+  tbody.innerHTML = "";
+  docs.forEach(d => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${d.id}</td>
+        <td>${d.titulo}</td>
+        <td>${d.departamento}</td>
+        <td>Nivel ${d.nivel_confidencialidad}</td>
+        <td>${d.estado}</td>
+        <td>${d.propietario}</td>
+        <td>
+          <button class="btn btn-sm btn-rosa" onclick="accionDoc('GET', ${d.id})">Consultar</button>
+          <button class="btn btn-sm btn-rosa-suave" onclick="modificarDoc(${d.id})">Modificar</button>
+          <button class="btn btn-sm btn-outline-success" onclick="accionDoc('APROBAR', ${d.id})">Aprobar</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="accionDoc('DELETE', ${d.id})">Eliminar</button>
+        </td>
+      </tr>`;
+  });
+}
+
+async function accionDoc(tipo, id) {
+  let url = `/documentos/${id}`;
+  let method = tipo;
+  if (tipo === "APROBAR") { url += "/aprobar"; method = "POST"; }
+  const res = await fetch(url, { method, headers: getHeaders() });
+  const data = await res.json();
+  if (res.ok) {
+    mostrarAlerta("success", `PERMITIDO: ${data.mensaje || "Acceso autorizado al documento " + data.titulo}`);
+    cargarDocumentos();
+  } else {
+    mostrarAlerta("danger", `DENEGADO: ${data.detail}`);
+  }
+}
+
+async function modificarDoc(id) {
+  const res = await fetch(`/documentos/${id}`, {
+    method: "PUT",
+    headers: getHeaders(),
+    body: JSON.stringify({ titulo: "Documento Editado", descripcion: "Actualizado en prueba" })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    mostrarAlerta("success", `PERMITIDO: ${data.mensaje}`);
+    cargarDocumentos();
+  } else {
+    mostrarAlerta("danger", `DENEGADO: ${data.detail}`);
+  }
+}
+
+async function crearDocRapido() {
+  const res = await fetch("/documentos", {
+    method: "POST",
+    headers: getHeaders(),
+    body: JSON.stringify({ titulo: "Nuevo Informe", descripcion: "Creado desde web", nivel_confidencialidad: 2 })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    mostrarAlerta("success", `PERMITIDO: ${data.mensaje}`);
+    cargarDocumentos();
+  } else {
+    mostrarAlerta("danger", `DENEGADO: ${data.detail}`);
+  }
+}
+
+async function cargarAuditoria() {
+  const res = await fetch("/auditoria", { headers: getHeaders() });
+  const tbody = document.getElementById("auditTable");
+  if (!res.ok) {
+    const err = await res.json();
+    tbody.innerHTML = `<tr><td colspan="6" class="text-danger">${err.detail}</td></tr>`;
+    return;
+  }
+  const logs = await res.json();
+  tbody.innerHTML = "";
+  logs.forEach(l => {
+    const badge = l.resultado === "PERMITIDO" ? "bg-success" : "bg-danger";
+    tbody.innerHTML += `
+      <tr>
+        <td>${l.fecha}</td>
+        <td>${l.usuario}</td>
+        <td>${l.recurso}</td>
+        <td>${l.accion}</td>
+        <td><span class="badge ${badge}">${l.resultado}</span></td>
+        <td>${l.motivo}</td>
+      </tr>`;
+  });
+}
+</script>
+</body>
+</html>
